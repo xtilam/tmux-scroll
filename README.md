@@ -7,7 +7,7 @@ focus scrolling included. Build the binary and run `tmux-scroll config` to set u
 
 ## Demo
 
-https://github.com/user-attachments/assets/5230a88c-e372-4049-ac95-e35a288ff6d8
+https://github.com/user-attachments/assets/34ef66eb-732e-4e2b-bc64-2756541bccbd
 
 ## Requirements
 
