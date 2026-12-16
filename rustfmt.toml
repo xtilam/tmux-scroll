@@ -1,0 +1,4 @@
+
+#::start::fmt_default
+tab_spaces = 2
+#::end::fmt_default

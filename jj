@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+
+C_RESET='\033[0m'
+C_BOLD='\033[1m'
+C_CYAN='\033[36m'
+C_GREEN='\033[32m'
+C_YELLOW='\033[33m'
+C_RED='\033[31m'
+
+jj_version="0.1"
+jj_args=("$@")
+jj_pad=6
+jj_matched=""
+
+declare -A jj_commands=()
+
+if [[ "${1:-}" == "--sync" ]]; then
+  src=("$(which jj)" "GLOBAL")
+  dest=("$PWD/jj" "LOCAL")
+
+  if [[ "${2:-}" == "-1" ]]; then
+    temp=("${src[@]}")
+    src=("${dest[@]}")
+    dest=("${temp[@]}")
+  fi
+
+  [[ ! -f "${src[0]}" ]] && {
+    echo "NO_FILE: ${src[0]}"
+    exit 1
+  }
+  template="%-16s -> %s\n"
+  printf "$template" "SOURCE -> ${src[1]}" "${src[0]}"
+  printf "$template" "DEST   -> ${dest[1]}" "${dest[0]}"
+  gum confirm "RUN: rsync" && {
+    rsync -av "${src[0]}" "${dest[0]}" 1>/dev/null
+  }
+
+  exit 0
+fi
+
+jj-check() {
+  $jj_matched
+  local desc="${2:-$1}"
+  if [[ "$1" == "${jj_args[0]:-}" ]]; then
+    jj_matched="exit 0"
+    return 0
+  fi
+  jj_commands["$1"]="$desc"
+  local len_key="${#1}"
+  ((len_key > jj_pad)) && jj_pad=$((len_key))
+  return 1
+}
+
+jj-require() {
+  [[ -n "${2:-}" ]] && $jj_matched
+  local ss=$(realpath -m "$(dirname "${BASH_SOURCE[1]}")/$1")
+  [[ ! -f "$ss" ]] && {
+    echo "NO_FILE: $ss"
+    return 1
+  }
+  source "$ss" 
+}
+
+jj-help() {
+  $jj_matched
+  local name="jj"
+  echo "Usage: $name <command> [jj_args...]"
+  echo
+  echo "Commands:"
+  for k in "${!jj_commands[@]}"; do
+    local value="${jj_commands[$k]}"
+    printf '  %-*s  %s\n' "$jj_pad" "$k" "$value"
+  done
+  printf '  %-*s  %s\n' "$jj_pad" "--help" "show help"
+  printf '  %-*s  %s\n' "$jj_pad" "--sync" "Sync jj"
+  echo
+
+  [[ "${jj_args[0]:-}" == "--help" ]] && return 0
+  return 0
+}
+
+jj-stdout() {
+  local template="${C_BOLD}${C_GREEN}[${1:-?}]: ${C_RESET}%s\n"
+  while IFS= read -r line; do
+    if [[ -n "$line" ]]; then
+      printf "$template" "$line"
+    fi
+  done
+}
+
+{
+  read -r jj_main
+  read -r jj_root
+} <<<"$({
+  find_up() {
+    local file="$PWD/$1"
+    [[ -f "$file" ]] && {
+      echo "$file"
+      echo "$PWD"
+      return 0
+    }
+    [[ "$PWD" == "/" ]] && return 1
+    cd ..
+    find_up $1
+  }
+  find_up "jjscript.sh"
+})"
+
+[[ -z "$jj_main" ]] && echo "No 'jjscript.sh'" >&2 && exit 1
+jj_pwd="$PWD"
+cd "$jj_root"
+source "$jj_main" "$@"
