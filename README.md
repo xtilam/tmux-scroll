@@ -17,11 +17,20 @@ https://github.com/user-attachments/assets/34ef66eb-732e-4e2b-bc64-2756541bccbd
 
 ## Build tmux 3.8 + cursor patch
 
+With Nix:
+
+```sh
+nix build github:xtilam/tmux-scroll/patch-tmux
+install -Dm755 result/bin/tmux ~/.local/bin/tmux
+tmux kill-server
+```
+
+Manually:
+
 ```sh
 git clone --depth 1 --branch 3.8 https://github.com/tmux/tmux.git
 cd tmux
 patch -p0 < /path/to/tmux-scroll/patch-tmux/cursor-offset.patch
-nix-shell /path/to/tmux-scroll/patch-tmux/shell.nix   # NixOS only
 sh autogen.sh && ./configure --disable-debug && make -j"$(nproc)"
 install -Dm755 tmux ~/.local/bin/tmux
 tmux kill-server
